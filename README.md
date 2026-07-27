@@ -1,4 +1,4 @@
-# Cumpleaños — Club de Juegos con Hambre
+# Juegos con Hambre
 
 Aplicación web para consultar, administrar y celebrar los cumpleaños de los integrantes del Club de Juegos con Hambre.
 
@@ -33,9 +33,10 @@ Posibles módulos futuros del portal:
 
 | Área | Elección | Motivo |
 | --- | --- | --- |
-| Framework | Next.js (App Router) | Rendimiento, enrutamiento, renderizado en servidor y despliegue simple. |
+| Framework | React + Vite | Aplicación web estática rápida, con una base clara para desplegar en Vercel y evolucionar a PWA. |
 | Lenguaje | TypeScript | Modelos claros y menos errores al evolucionar el producto. |
-| Interfaz | React + Tailwind CSS + shadcn/ui | Componentes accesibles, consistencia visual y desarrollo ágil. |
+| Enrutamiento | React Router | Rutas públicas y protegidas independientes del proveedor de datos. |
+| Interfaz | Tailwind CSS + componentes propios reutilizables | Componentes accesibles, consistencia visual y desarrollo ágil. |
 | Formularios y validación | React Hook Form + Zod | Validación tipada y mensajes de error claros. |
 | Estado de servidor | TanStack Query, si hace falta cliente | Caché y sincronización explícita; evitar estado global prematuro. |
 | Persistencia futura | Supabase (PostgreSQL, Auth y Storage) | Base de datos relacional, autenticación y reglas de acceso en una sola plataforma. |
@@ -43,14 +44,14 @@ Posibles módulos futuros del portal:
 | Calidad | ESLint, Prettier, Vitest y Playwright | Estilo consistente y cobertura de lógica y flujos críticos. |
 | CI/CD | GitHub Actions + Vercel | Revisiones automáticas y despliegues de vista previa. |
 
-Mientras no se conecte Supabase, la interfaz usará un repositorio de datos local tipado (fixtures) detrás de una interfaz de servicio. Así, la sustitución por la base de datos no obliga a reescribir los componentes.
+Mientras se completa la integración de Supabase, la interfaz usará un repositorio de datos local tipado (fixtures) detrás de una interfaz de servicio. Así, la sustitución por la base de datos no obliga a reescribir los componentes.
 
 ## Arquitectura
 
 Se utilizará una arquitectura por capas y por funcionalidades:
 
 ```text
-UI (páginas y componentes)
+UI (rutas de React Router y componentes)
         ↓
 Casos de uso / servicios de dominio
         ↓
@@ -59,12 +60,14 @@ Puerto de datos (MemberRepository)
 Adaptador actual: fixtures locales  →  Adaptador futuro: Supabase
 ```
 
-- **Presentación:** rutas de Next.js y componentes reutilizables. No accede a datos directamente.
+- **Presentación:** rutas de React Router y componentes reutilizables. No accede a datos directamente.
 - **Dominio:** tipos, reglas de cumpleaños y casos de uso (por ejemplo, `getUpcomingBirthdays`).
 - **Datos:** contratos de repositorio y adaptadores intercambiables.
 - **Infraestructura:** cliente de Supabase, autenticación, variables de entorno y observabilidad cuando se incorpore el backend.
 
-La aplicación separará claramente las rutas públicas de consulta de las rutas protegidas de administración. Las acciones de escritura se validarán tanto en el formulario como en el servidor.
+La aplicación separará claramente las rutas públicas de consulta de las rutas protegidas de administración. Las acciones de escritura se validarán tanto en el formulario como en funciones seguras de servidor.
+
+La interfaz se entrega como SPA con Vite. Para mantener sesiones seguras sin pedir correo ni teléfono, el navegador se comunicará con una capa BFF de Vercel y funciones de Supabase para registro, inicio de sesión y canje de invitaciones. Esa capa aplica sesiones con cookies `HttpOnly`, `Secure` y `SameSite`, y mantiene las claves privilegiadas fuera del cliente. Supabase Auth conserva solo un identificador técnico no personal derivado del nombre de usuario; nunca se pide, muestra ni almacena un correo real del miembro.
 
 Para sostener el crecimiento hacia el portal, `features/` será el límite principal de módulos: cumpleaños será el único módulo funcional de v1.0, mientras que los futuros módulos seguirán el mismo patrón (`features/<módulo>`, rutas dedicadas y repositorios propios). `components/ui`, `components/layout`, `lib` y los contratos transversales contendrán únicamente elementos compartidos. Las dependencias entre módulos pasarán por contratos o casos de uso compartidos, nunca por imports directos de componentes internos de otro módulo.
 
@@ -73,11 +76,10 @@ Para sostener el crecimiento hacia el portal, `features/` será el límite princ
 ```text
 src/
   app/
-    (public)/                 # Calendario, próximos cumpleaños y directorio
-    (admin)/                  # Rutas protegidas de administración
-    api/                      # Endpoints o route handlers, si son necesarios
-    layout.tsx
-    page.tsx
+    router.tsx                # Definición de rutas de React Router
+    providers.tsx             # Contextos de aplicación
+    layouts/                  # Estructuras pública y administrativa
+    pages/                    # Pantallas vinculadas a rutas
   components/
     ui/                       # Primitivas reutilizables de shadcn/ui
     birthdays/                # Calendario, tarjetas y listas del dominio
@@ -97,6 +99,7 @@ src/
     fixtures/                 # Datos de ejemplo, solo durante el prototipo
   types/
   styles/
+api/                           # Funciones de Vercel; BFF de sesión seguro
 tests/
   unit/
   e2e/
@@ -110,9 +113,9 @@ supabase/
 - **Próximos cumpleaños:** lista ordenada con días restantes, incluyendo cambios de año.
 - **Calendario mensual:** vista de mes con indicadores de cumpleaños y selección de día.
 - **Directorio de miembros:** búsqueda por nombre y consulta de perfil básico.
-- **Ficha de miembro:** nombre, alias opcional, fecha de nacimiento, avatar opcional y notas administrativas.
-- **Panel de administración:** altas, edición, baja lógica y gestión de visibilidad.
-- **Formulario de miembro:** campos accesibles y validación de fecha, nombre y duplicados.
+- **Ficha de miembro:** nombre visible, día y mes de cumpleaños y hasta cinco juegos favoritos.
+- **Panel de administración:** miembros e invitaciones; permite generar, desactivar y consultar el estado de códigos.
+- **Formulario de perfil:** campos accesibles y validación de nombre visible, día, mes y máximo de cinco juegos.
 - **Autenticación y guardas:** restringe las operaciones administrativas según el rol.
 
 ## Flujo de navegación
@@ -120,9 +123,12 @@ supabase/
 ```text
 Inicio
  ├─ Hoy y próximos cumpleaños
- ├─ Calendario mensual
  └─ Directorio de miembros
       └─ Ficha de miembro
+
+Acceso
+ ├─ Registro con usuario, contraseña y código de invitación
+ └─ Inicio de sesión con usuario y contraseña
 
 Administración (requiere inicio de sesión)
  ├─ Panel de miembros
@@ -131,7 +137,7 @@ Administración (requiere inicio de sesión)
  └─ Configuración del club (futuro)
 ```
 
-La navegación principal tendrá tres destinos públicos: **Inicio**, **Calendario** y **Miembros**. Las opciones administrativas aparecerán únicamente a las personas autorizadas.
+La navegación principal tendrá dos destinos de miembros: **Inicio** y **Miembros**. Las opciones administrativas aparecerán únicamente a las personas autorizadas.
 
 ## Diseño de la base de datos
 
@@ -139,35 +145,37 @@ Supabase se incorporará después de validar la interfaz. El modelo inicial prop
 
 | Tabla | Campos esenciales | Propósito |
 | --- | --- | --- |
-| `members` | `id`, `full_name`, `nickname`, `birth_date`, `avatar_url`, `is_active`, `created_at`, `updated_at` | Perfil y fecha de cumpleaños de cada integrante. |
-| `profiles` | `id` (FK a `auth.users`), `display_name`, `role`, `created_at` | Datos y rol de quien accede al sistema. |
-| `birthday_preferences` | `member_id`, `show_year`, `is_visible`, `updated_at` | Control de la visibilidad del perfil y edad. |
+| `profiles` | `id` (FK a `auth.users`), `username`, `display_name`, `birthday_day`, `birthday_month`, `role`, `is_active`, `created_at`, `updated_at` | Perfil público, rol y cumpleaños sin año. |
+| `games` | `id`, `name`, `normalized_name`, `created_at` | Catálogo normalizado de juegos de mesa. |
+| `member_favorite_games` | `profile_id`, `game_id`, `position`, `created_at` | Hasta cinco juegos favoritos ordenados por miembro. |
+| `invitation_codes` | `id`, `code_hash`, `code_prefix`, `status`, `created_by`, `used_by`, `created_at`, `used_at`, `disabled_at` | Código de un solo uso y su trazabilidad, almacenado de forma segura. |
 | `audit_log` | `id`, `actor_id`, `entity_type`, `entity_id`, `action`, `metadata`, `created_at` | Trazabilidad de cambios administrativos. |
 
 Consideraciones:
 
-- `birth_date` se guarda como `date`; la interfaz muestra día y mes y nunca calcula edad por defecto.
-- `members.full_name` tendrá un índice para búsqueda; `birth_date` se indexará para consultas de calendario.
+- No se guarda año de nacimiento, edad, correo real, teléfono, dirección ni datos innecesarios.
+- `profiles.username` es único y se normaliza para inicio de sesión; `display_name` tiene un índice de búsqueda y `(birthday_month, birthday_day)` se indexa para consultas de próximos cumpleaños.
+- Una restricción y un trigger impiden más de cinco filas en `member_favorite_games` por perfil.
 - `profiles.role` iniciará con `admin` y `viewer`. Las políticas RLS permitirán lectura solo de miembros visibles y escritura exclusivamente a `admin`.
 - Las bajas serán lógicas mediante `is_active`; los registros históricos y auditoría se preservan.
-- Las URLs de avatar, si se habilitan, se almacenarán en Supabase Storage con reglas específicas de acceso.
+- El código de invitación completo nunca se guarda: se conserva un hash y un prefijo. La creación y el canje ocurren en una transacción o función segura para impedir doble uso.
 
 ## Funcionalidades
 
 ### Primer alcance
 
 - Ver cumpleaños del día y próximos cumpleaños.
-- Consultar calendario mensual.
 - Buscar y filtrar el directorio de integrantes.
-- Crear, editar y archivar miembros desde un área administrativa.
+- Registro privado con nombre de usuario, contraseña y código de invitación de un solo uso.
+- Inicio de sesión con nombre de usuario y contraseña; roles `admin` y `viewer`.
+- Editar el propio perfil y administrar miembros e invitaciones según el rol.
+- Registrar hasta cinco juegos de mesa favoritos y mostrar el ranking de la comunidad.
 - Validar datos, evitar duplicados razonables y mostrar estados vacíos.
 - Diseño adaptable a móvil, escritorio y lectores de pantalla.
 
 ### Posteriores
 
-- Inicio de sesión y roles con Supabase Auth.
 - Notificaciones o recordatorios configurables.
-- Avatares e identidad visual del club.
 - Exportación e importación de miembros mediante CSV.
 - Integración opcional con calendario externo.
 - Bitácora de cambios para administradores.
@@ -176,9 +184,9 @@ Consideraciones:
 
 | Versión | Enfoque | Entregables |
 | --- | --- | --- |
-| **v0.1** | Prototipo navegable con datos locales | Base de Next.js, design system, rutas públicas, fixtures y vistas de inicio/calendario/directorio. |
+| **v0.1** | Prototipo navegable con datos locales | Base de React/Vite, design system, React Router, fixtures y vistas de inicio/directorio. |
 | **v0.2** | Administración local completa | Formularios, validación, CRUD sobre adaptador local, búsqueda, filtros, pruebas unitarias y de interfaz. |
-| **v0.3** | Persistencia y seguridad | Supabase, migraciones, autenticación, RLS, roles, datos de migración y pruebas end-to-end críticas. |
+| **v0.3** | Persistencia y seguridad | Supabase, migraciones, BFF de autenticación por usuario/contraseña, invitaciones de un solo uso, RLS, roles y pruebas end-to-end críticas. |
 | **v1.0** | Producto estable | Accesibilidad revisada, rendimiento, observabilidad básica, CI/CD, documentación operativa y despliegue de producción. |
 
 **Límite de v1.0:** esta versión implementará únicamente el módulo de cumpleaños; no incorpora módulos futuros del portal.

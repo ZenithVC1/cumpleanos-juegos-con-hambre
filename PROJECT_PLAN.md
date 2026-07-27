@@ -4,7 +4,7 @@
 
 El producto resolverá una necesidad acotada: que el club pueda recordar y consultar cumpleaños sin depender de hojas de cálculo dispersas o mensajes manuales. Se diseñará para unas 50 personas, pero sin introducir decisiones que impidan crecer a varios cientos.
 
-Las fechas de nacimiento son datos personales. La aplicación mostrará por defecto solo día y mes; el año no será público. Solo el rol administrativo podrá crear, modificar o archivar registros. No se implementarán notificaciones, eventos ni integración con calendarios hasta que el flujo principal sea fiable.
+Los cumpleaños son datos personales. La aplicación guardará exclusivamente día y mes; no guardará ni mostrará año de nacimiento o edad. Solo el rol administrativo podrá administrar otros perfiles e invitaciones; cada miembro solo podrá editar su propio perfil. No se implementarán notificaciones, eventos ni integración con calendarios hasta que el flujo principal sea fiable.
 
 ## Visión a largo plazo
 
@@ -34,25 +34,31 @@ Cada módulo tendrá un límite de dominio propio: rutas, componentes, casos de 
 
 ### Frontend
 
-Se iniciará un proyecto de Next.js con App Router, TypeScript estricto y Tailwind CSS. La mayoría de las pantallas se renderizarán en el servidor cuando sea posible. Los componentes cliente se reservarán para interacción: filtros, búsqueda, diálogo de formulario y calendario.
+Se iniciará un proyecto de React con Vite, TypeScript estricto, React Router y Tailwind CSS. La aplicación será una SPA web responsive, preparada para añadir los requisitos de PWA en el futuro sin implementarlos todavía. Los componentes se reservarán para una responsabilidad clara: filtros, búsqueda, formularios, directorio y tarjetas de cumpleaños.
 
 El diseño se basará en tokens simples (color, espaciado, radio y tipografía) y componentes de shadcn/ui. Esto evita construir primitivas complejas desde cero y mantiene una estética coherente.
 
 ### Dominio y datos
 
-El tipo central será `Member`. Contendrá una fecha de nacimiento completa para administración, pero los selectores de presentación expondrán el día y mes necesarios para cada vista. Los casos de uso operarán contra un contrato `MemberRepository`.
+El tipo central será `MemberProfile`. Contendrá nombre visible, nombre de usuario, día y mes de cumpleaños y hasta cinco juegos favoritos; no contiene fecha de nacimiento completa. Los casos de uso operarán contra un contrato `MemberRepository`.
 
 ```ts
 interface MemberRepository {
   list(filters?: MemberFilters): Promise<Member[]>;
-  findById(id: string): Promise<Member | null>;
-  create(input: CreateMemberInput): Promise<Member>;
-  update(id: string, input: UpdateMemberInput): Promise<Member>;
+  findById(id: string): Promise<MemberProfile | null>;
+  create(input: CreateMemberInput): Promise<MemberProfile>;
+  update(id: string, input: UpdateMemberInput): Promise<MemberProfile>;
   archive(id: string): Promise<void>;
 }
 ```
 
 Durante v0.1 y v0.2, `LocalMemberRepository` servirá fixtures o una persistencia local de desarrollo. En v0.3, `SupabaseMemberRepository` aplicará el mismo contrato. Los componentes no conocerán cuál se está usando.
+
+### Autenticación privada
+
+Supabase Auth se utilizará sin solicitar ni exponer correo o teléfono. El registro y el inicio de sesión se realizarán mediante una BFF en funciones de Vercel: el navegador envía `username` y contraseña sobre HTTPS; la BFF convierte el usuario normalizado en un identificador técnico no personal para Supabase Auth, mantiene las credenciales privilegiadas en el servidor y establece una sesión en cookie `HttpOnly`, `Secure` y `SameSite`.
+
+El registro valida y canjea un código de invitación dentro de una operación atómica. La BFF crea el usuario de Auth, el perfil y el registro de uso del código, o revierte la operación si cualquier paso falla. No habrá rutas de registro directo expuestas desde el cliente. Las contraseñas las procesa Supabase Auth; nunca se guardan en tablas de la aplicación ni se registran en logs.
 
 ### Extensibilidad por módulos
 
@@ -65,7 +71,7 @@ La navegación se compondrá a partir de una configuración de módulos habilita
 Las fechas exigen reglas explícitas:
 
 - El orden de próximos cumpleaños considera el año actual y cruza al siguiente cuando sea necesario.
-- El 29 de febrero tendrá una política documentada y probada para años no bisiestos (propuesta: celebrarlo el 28 de febrero).
+- El producto no gestiona 29 de febrero porque no se guarda año; la interfaz validará únicamente combinaciones válidas de día y mes y documentará la política elegida si se permite esa fecha.
 - Las comparaciones se realizarán con una zona horaria configurada para el club; se evitará usar conversiones implícitas de `Date` para fechas sin hora.
 - La edad no se mostrará ni se almacenará como dato derivado.
 
@@ -74,11 +80,10 @@ Las fechas exigen reglas explícitas:
 | Área | Responsabilidad | Prioridad |
 | --- | --- | --- |
 | Cumpleaños | Cumpleaños de hoy, próximos y calendario mensual | Alta; único módulo de v1.0 |
-| Inicio | Cumpleaños de hoy, próximos y enlace al calendario | Alta |
-| Calendario | Vista mensual, indicador por día y detalle seleccionado | Alta |
+| Inicio | Bienvenida, destacados de hoy, próximos siete días y ranking comunitario de juegos | Alta |
 | Directorio | Búsqueda por nombre o alias y acceso a ficha | Alta |
-| Administración | Alta, edición y archivado de miembros | Alta, desde v0.2 |
-| Autenticación | Identidad, rol y protección de rutas | Alta, desde v0.3 |
+| Administración | Generación, desactivación y consulta de códigos; edición y baja lógica de miembros | Alta, desde v0.2 |
+| Autenticación | Registro con invitación, sesión por usuario/contraseña, roles y protección de rutas | Alta, desde v0.3 |
 | Preferencias | Visibilidad y reglas de datos personales | Media |
 | Importación/exportación | Operación inicial y respaldo manual | Media |
 | Recordatorios | Avisos antes de cumpleaños | Baja |
@@ -87,12 +92,12 @@ Las fechas exigen reglas explícitas:
 
 ### v0.1 — Prototipo público con fixtures
 
-1. Inicializar Next.js, TypeScript, ESLint, Prettier, Tailwind y la configuración de pruebas.
+1. Inicializar React/Vite, TypeScript, ESLint, Prettier, Tailwind, React Router y la configuración de pruebas.
 2. Crear tokens visuales, layout global y navegación responsive.
 3. Definir los modelos `Member`, entradas de datos y el contrato de repositorio.
-4. Construir fixtures que cubran casos normales, cumpleaños del día, cambio de año y 29 de febrero.
+4. Construir fixtures que cubran casos normales, cumpleaños del día, cambio de año y juegos favoritos.
 5. Implementar utilidades puras de fecha con pruebas unitarias.
-6. Crear las rutas Inicio, Calendario, Directorio y Ficha de miembro.
+6. Crear las rutas Inicio, Directorio y Ficha de miembro.
 7. Añadir estados vacío, carga y error simulados donde aplique.
 8. Ejecutar una revisión básica de accesibilidad y dispositivos pequeños.
 
@@ -101,8 +106,8 @@ Las fechas exigen reglas explícitas:
 ### v0.2 — Administración y calidad de interacción
 
 1. Crear el área administrativa y una guarda temporal de desarrollo.
-2. Implementar formulario de miembro con React Hook Form y esquema Zod.
-3. Añadir creación, edición y archivado usando el adaptador local.
+2. Implementar formularios de perfil con React Hook Form y esquemas Zod.
+3. Añadir edición, archivado y administración local de códigos de invitación usando adaptadores locales.
 4. Implementar búsqueda, filtros, confirmaciones y mensajes de éxito/error.
 5. Añadir pruebas de componentes y flujos e2e de consulta y edición.
 6. Mejorar comportamiento de foco, teclado y anuncios de cambios.
@@ -111,9 +116,9 @@ Las fechas exigen reglas explícitas:
 
 ### v0.3 — Supabase y seguridad
 
-1. Diseñar migraciones y sembrado de desarrollo para las tablas propuestas.
-2. Configurar Supabase Auth y `profiles` con roles.
-3. Implementar RLS y probar que un `viewer` no puede modificar registros.
+1. Diseñar migraciones y sembrado de desarrollo para perfiles, juegos favoritos, invitaciones y auditoría.
+2. Configurar Supabase Auth tras BFF, `profiles`, sesiones seguras y roles.
+3. Implementar RLS y probar que un `viewer` no puede modificar perfiles ajenos ni invitaciones.
 4. Crear `SupabaseMemberRepository` y eliminar dependencias del adaptador local en producción.
 5. Añadir auditoría de escrituras administrativas.
 6. Preparar importación CSV validada para la carga inicial, si el club lo necesita.
@@ -138,11 +143,13 @@ Las fechas exigen reglas explícitas:
 
 ### Reglas de integridad
 
-- `full_name` es obligatorio y se normaliza para búsquedas.
-- `birth_date` es obligatoria y no puede estar en el futuro.
+- `username` es obligatorio, único y se normaliza para autenticación; `display_name` es obligatorio y se normaliza para búsquedas.
+- `birthday_day` y `birthday_month` son obligatorios y deben formar una fecha válida sin almacenar año.
 - Se alertará, pero no se bloqueará automáticamente, ante coincidencias de nombre y día/mes; puede haber homónimos.
-- Un miembro archivado no aparece en listas públicas ni en los próximos cumpleaños.
-- Un registro de auditoría se escribe al crear, editar, archivar o cambiar visibilidad.
+- Un miembro archivado no aparece en directorios ni en los próximos cumpleaños.
+- Cada perfil puede tener de cero a cinco juegos favoritos.
+- Un código de invitación se almacena como hash, se canjea una sola vez y conserva creador, estado, usuario y fecha de uso.
+- Un registro de auditoría se escribe al crear, editar, archivar, gestionar invitaciones o cambiar visibilidad.
 
 ### Roles iniciales
 
@@ -155,9 +162,9 @@ La configuración de roles solo se expondrá cuando sea necesaria; al inicio pue
 
 ## 6. Estrategia de pruebas
 
-- **Unitarias (Vitest):** orden de cumpleaños, años bisiestos, validadores y selectores.
+- **Unitarias (Vitest):** orden de cumpleaños, validadores de día/mes, máximo de juegos y selectores.
 - **Componentes:** formulario, resultados de búsqueda, calendario y estados de error.
-- **End-to-end (Playwright):** consultar próximos cumpleaños; buscar un miembro; crear, editar y archivar como admin; bloqueo de escritura como viewer.
+- **End-to-end (Playwright):** registro con invitación válida; rechazo de invitación usada; inicio de sesión; consultar próximos cumpleaños; buscar un miembro; editar perfil propio; bloqueo de escritura como viewer.
 - **Manual:** Chrome, Firefox y Safari recientes; ancho móvil; teclado; lector de pantalla; contraste.
 
 Cada cambio debe pasar lint, comprobación de tipos y las pruebas aplicables. Un bug de fecha debe acompañarse de una prueba de regresión.

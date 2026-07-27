@@ -10,6 +10,25 @@ Centralizar en una experiencia sencilla y agradable el calendario de cumpleaños
 
 El primer alcance no pretende ser una red social ni un sistema complejo de eventos: prioriza una consulta rápida, datos correctos y una administración segura.
 
+## Visión a largo plazo
+
+**Juegos con Hambre** se diseñará como el portal oficial y punto de encuentro digital del grupo. El administrador de cumpleaños es el primer módulo porque resuelve una necesidad concreta, permite validar la experiencia de miembros y administración, y establece las bases de datos, privacidad y navegación del portal.
+
+La visión no implica ampliar el alcance actual: **la versión 1.0 implementará únicamente el módulo de cumpleaños**. Los demás módulos se considerarán después de validar esa versión, con decisiones de producto independientes y sin comprometer fechas ni funcionalidades futuras.
+
+La arquitectura por funcionalidades permitirá añadir módulos aislados —cada uno con sus rutas, casos de uso, contratos de datos, componentes y pruebas— sin rehacer la aplicación ni acoplarlos al código de cumpleaños. Los recursos compartidos (identidad, roles, miembros, diseño, navegación, auditoría y configuración) vivirán en capas y componentes comunes; las reglas propias permanecerán dentro de cada módulo. Un módulo nuevo se incorporará mediante un límite explícito de dominio y sus adaptadores, no extendiendo condicionalmente las pantallas existentes.
+
+Posibles módulos futuros del portal:
+
+- Cumpleaños.
+- Calendario de reuniones.
+- Eventos especiales.
+- Torneos.
+- Directorio de miembros.
+- Galería de fotos.
+- Votaciones.
+- Anuncios.
+
 ## Tecnologías recomendadas
 
 | Área | Elección | Motivo |
@@ -47,6 +66,8 @@ Adaptador actual: fixtures locales  →  Adaptador futuro: Supabase
 
 La aplicación separará claramente las rutas públicas de consulta de las rutas protegidas de administración. Las acciones de escritura se validarán tanto en el formulario como en el servidor.
 
+Para sostener el crecimiento hacia el portal, `features/` será el límite principal de módulos: cumpleaños será el único módulo funcional de v1.0, mientras que los futuros módulos seguirán el mismo patrón (`features/<módulo>`, rutas dedicadas y repositorios propios). `components/ui`, `components/layout`, `lib` y los contratos transversales contendrán únicamente elementos compartidos. Las dependencias entre módulos pasarán por contratos o casos de uso compartidos, nunca por imports directos de componentes internos de otro módulo.
+
 ## Estructura de carpetas
 
 ```text
@@ -66,6 +87,7 @@ src/
     birthdays/                # Casos de uso, selectores y tipos de cumpleaños
     members/                  # Casos de uso, validaciones y contratos
     auth/                     # Guardas y servicios de sesión
+    <future-module>/          # Módulos futuros, aislados con el mismo patrón
   lib/
     dates.ts                  # Utilidades de fecha puras
     constants.ts
@@ -158,6 +180,8 @@ Consideraciones:
 | **v0.2** | Administración local completa | Formularios, validación, CRUD sobre adaptador local, búsqueda, filtros, pruebas unitarias y de interfaz. |
 | **v0.3** | Persistencia y seguridad | Supabase, migraciones, autenticación, RLS, roles, datos de migración y pruebas end-to-end críticas. |
 | **v1.0** | Producto estable | Accesibilidad revisada, rendimiento, observabilidad básica, CI/CD, documentación operativa y despliegue de producción. |
+
+**Límite de v1.0:** esta versión implementará únicamente el módulo de cumpleaños; no incorpora módulos futuros del portal.
 
 ## Buenas prácticas de desarrollo
 

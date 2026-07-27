@@ -6,6 +6,23 @@ El producto resolverá una necesidad acotada: que el club pueda recordar y consu
 
 Las fechas de nacimiento son datos personales. La aplicación mostrará por defecto solo día y mes; el año no será público. Solo el rol administrativo podrá crear, modificar o archivar registros. No se implementarán notificaciones, eventos ni integración con calendarios hasta que el flujo principal sea fiable.
 
+## Visión a largo plazo
+
+**Juegos con Hambre** podrá evolucionar de administrador de cumpleaños a portal oficial del grupo. Esta visión define cómo estructuraremos el sistema, no un compromiso de implementar todos sus módulos ahora: **v1.0 incluye únicamente el módulo de cumpleaños**.
+
+El portal futuro podrá incluir los siguientes módulos, sujetos a descubrimiento, priorización y diseño propios:
+
+- Cumpleaños.
+- Calendario de reuniones.
+- Eventos especiales.
+- Torneos.
+- Directorio de miembros.
+- Galería de fotos.
+- Votaciones.
+- Anuncios.
+
+Cada módulo tendrá un límite de dominio propio: rutas, componentes, casos de uso, validaciones, repositorios y pruebas bajo `features/<módulo>`. Los elementos compartidos —identidad y roles, perfil de miembro, navegación, diseño, auditoría y configuración— se expondrán como contratos o servicios transversales. De esta manera, la adición de un módulo nuevo no obliga a modificar la lógica de cumpleaños ni a rehacer las pantallas existentes.
+
 ### Criterios de éxito de v0.1
 
 - Una persona puede identificar los cumpleaños de hoy en menos de cinco segundos.
@@ -37,6 +54,12 @@ interface MemberRepository {
 
 Durante v0.1 y v0.2, `LocalMemberRepository` servirá fixtures o una persistencia local de desarrollo. En v0.3, `SupabaseMemberRepository` aplicará el mismo contrato. Los componentes no conocerán cuál se está usando.
 
+### Extensibilidad por módulos
+
+`features/` será la frontera de módulos del portal. Dentro de cada módulo, la presentación depende de sus casos de uso y estos de contratos de datos, igual que en cumpleaños. Solo los contratos explícitamente compartidos podrán cruzar fronteras; un módulo no importará componentes internos, mutará datos ajenos ni impondrá sus reglas de negocio a otro.
+
+La navegación se compondrá a partir de una configuración de módulos habilitados. En v1.0 esa configuración expondrá solo cumpleaños. Cuando se apruebe un módulo futuro, se agregará a la navegación y se activará gradualmente sin alterar las URLs ni permisos existentes.
+
 ### Fechas
 
 Las fechas exigen reglas explícitas:
@@ -50,6 +73,7 @@ Las fechas exigen reglas explícitas:
 
 | Área | Responsabilidad | Prioridad |
 | --- | --- | --- |
+| Cumpleaños | Cumpleaños de hoy, próximos y calendario mensual | Alta; único módulo de v1.0 |
 | Inicio | Cumpleaños de hoy, próximos y enlace al calendario | Alta |
 | Calendario | Vista mensual, indicador por día y detalle seleccionado | Alta |
 | Directorio | Búsqueda por nombre o alias y acceso a ficha | Alta |
@@ -108,6 +132,8 @@ Las fechas exigen reglas explícitas:
 
 **Salida:** versión estable y operable por el club.
 
+**Límite de v1.0:** esta versión se limita explícitamente al módulo de cumpleaños. Los módulos de calendario de reuniones, eventos, torneos, galería, votaciones y anuncios permanecen fuera de v1.0.
+
 ## 5. Diseño de datos y seguridad futura
 
 ### Reglas de integridad
@@ -154,6 +180,7 @@ Cada cambio debe pasar lint, comprobación de tipos y las pruebas aplicables. Un
 | Aumentar el alcance sin validar valor | Respetar el roadmap y priorizar el flujo consulta → administración → persistencia. |
 | Acoplamiento prematuro a proveedor | Contrato de repositorio y adaptadores independientes. |
 | Experiencia pobre en móvil | Diseño mobile-first y revisión visual obligatoria antes de cada versión. |
+| Crecimiento desordenado hacia el portal | Límites por módulo, contratos transversales explícitos y activación de módulos solo tras su priorización. |
 
 ## 9. Definición de terminado por versión
 

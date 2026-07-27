@@ -147,7 +147,7 @@ Supabase se incorporará después de validar la interfaz. El modelo inicial prop
 | --- | --- | --- |
 | `profiles` | `id` (FK a `auth.users`), `username`, `display_name`, `birthday_day`, `birthday_month`, `role`, `is_active`, `created_at`, `updated_at` | Perfil público, rol y cumpleaños sin año. |
 | `games` | `id`, `name`, `normalized_name`, `created_at` | Catálogo normalizado de juegos de mesa. |
-| `member_favorite_games` | `profile_id`, `game_id`, `position`, `created_at` | Hasta cinco juegos favoritos ordenados por miembro. |
+| `user_games` | `user_id`, `game_id`, `position`, `created_at` | Hasta cinco juegos favoritos ordenados por miembro. |
 | `invitation_codes` | `id`, `code_hash`, `code_prefix`, `status`, `created_by`, `used_by`, `created_at`, `used_at`, `disabled_at` | Código de un solo uso y su trazabilidad, almacenado de forma segura. |
 | `audit_log` | `id`, `actor_id`, `entity_type`, `entity_id`, `action`, `metadata`, `created_at` | Trazabilidad de cambios administrativos. |
 
@@ -155,7 +155,7 @@ Consideraciones:
 
 - No se guarda año de nacimiento, edad, correo real, teléfono, dirección ni datos innecesarios.
 - `profiles.username` es único y se normaliza para inicio de sesión; `display_name` tiene un índice de búsqueda y `(birthday_month, birthday_day)` se indexa para consultas de próximos cumpleaños.
-- Una restricción y un trigger impiden más de cinco filas en `member_favorite_games` por perfil.
+- Las posiciones únicas del 1 al 5 en `user_games` impiden más de cinco juegos favoritos por perfil.
 - `profiles.role` iniciará con `admin` y `viewer`. Las políticas RLS permitirán lectura solo de miembros visibles y escritura exclusivamente a `admin`.
 - Las bajas serán lógicas mediante `is_active`; los registros históricos y auditoría se preservan.
 - El código de invitación completo nunca se guarda: se conserva un hash y un prefijo. La creación y el canje ocurren en una transacción o función segura para impedir doble uso.

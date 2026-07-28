@@ -1,0 +1,129 @@
+import { getSupabaseClient } from '../../lib/supabase';
+
+const supabase = getSupabaseClient();
+
+export interface Profile {
+  id: string;
+  username: string;
+  display_name: string;
+  birthday_day: number | null;
+  birthday_month: number | null;
+  role: 'admin' | 'member';
+  is_active: boolean;
+  created_at: string;
+}
+
+export async function getMyProfile() {
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return {
+      data: null,
+      error: authError,
+    };
+  }
+
+  const { data, error } = await supabase
+  .from('profiles')
+  .select('*')
+  .eq('id', user.id)
+  .maybeSingle<Profile>();
+
+  return {
+    data,
+    error,
+  };
+}
+
+export async function updateBirthday(
+    day: number,
+    month: number
+) {
+    const {
+        data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+        throw new Error('Usuario no autenticado');
+    }
+
+    return supabase
+        .from('profiles')
+        .update({
+            birthday_day: day,
+            birthday_month: month,
+        })
+        .eq('id', user.id);
+}
+
+export async function getProfiles() {
+  return supabase
+    .from('profiles')
+    .select(`
+      id,
+      username,
+      display_name,
+      birthday_day,
+      birthday_month,
+      role,
+      is_active,
+      created_at
+    `)
+    .order('display_name');
+}
+
+export async function updateProfileRole(
+  id: string,
+  role: 'admin' | 'member'
+) {
+  return supabase
+    .from('profiles')
+    .update({
+      role,
+    })
+    .eq('id', id);
+}
+
+export async function updateProfileBirthday(
+  id: string,
+  day: number,
+  month: number
+) {
+  return supabase
+    .from('profiles')
+    .update({
+      birthday_day: day,
+      birthday_month: month,
+    })
+    .eq('id', id);
+}
+
+export async function updateProfileStatus(
+  id: string,
+  isActive: boolean
+) {
+  return supabase
+    .from('profiles')
+    .update({
+      is_active: isActive,
+    })
+    .eq('id', id);
+}
+
+export async function updateProfile(
+  id: string,
+  updates: {
+    role: 'admin' | 'member';
+    birthday_day: number;
+    birthday_month: number;
+    is_active: boolean;
+  }
+) {
+  return supabase
+    .from('profiles')
+    .update(updates)
+    .eq('id', id);
+}

@@ -18,6 +18,11 @@ export async function getBirthdays() {
       birthday_day,
       birthday_month
     `)
+    .eq('is_active', true)
+    .eq('is_visible', true)
     .not('birthday_day', 'is', null)
-    .not('birthday_month', 'is', null);
+    .not('birthday_month', 'is', null)
+    .order('birthday_month')
+    .order('birthday_day')
+    .order('display_name');
 }

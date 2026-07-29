@@ -10,6 +10,7 @@ export interface Profile {
   birthday_month: number | null;
   role: 'admin' | 'member';
   is_active: boolean;
+  is_visible: boolean;
   created_at: string;
 }
 

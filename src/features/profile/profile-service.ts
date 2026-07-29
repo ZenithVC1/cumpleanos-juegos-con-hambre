@@ -73,6 +73,25 @@ export async function getProfiles() {
     .order('display_name');
 }
 
+export async function getVisibleProfiles() {
+  return supabase
+    .from('profiles')
+    .select(`
+      id,
+      username,
+      display_name,
+      birthday_day,
+      birthday_month,
+      role,
+      is_active,
+      is_visible,
+      created_at
+    `)
+    .eq('is_active', true)
+    .eq('is_visible', true)
+    .order('display_name');
+}
+
 export async function updateProfileRole(
   id: string,
   role: 'admin' | 'member'

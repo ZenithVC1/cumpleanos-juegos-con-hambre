@@ -10,7 +10,7 @@ export interface BirthdayMember {
 }
 
 export async function getBirthdays() {
-  return supabase
+  const result = await supabase
     .from('profiles')
     .select(`
       id,
@@ -25,4 +25,9 @@ export async function getBirthdays() {
     .order('birthday_month')
     .order('birthday_day')
     .order('display_name');
+
+  console.log('=== BIRTHDAYS QUERY ===');
+  console.log(result);
+
+  return result;
 }

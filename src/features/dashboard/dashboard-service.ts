@@ -8,7 +8,9 @@ export async function getDashboardData() {
     .select('*', {
       count: 'exact',
       head: true,
-    });
+    })
+    .eq('is_active', true)
+    .eq('is_visible', true);
 
   return {
     memberCount: count ?? 0,

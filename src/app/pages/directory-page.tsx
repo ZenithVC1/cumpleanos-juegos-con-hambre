@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Card } from '../../components/ui/Card';
 
 import {
-  getProfiles,
+  getVisibleProfiles,
   type Profile,
 } from '../../features/profile/profile-service';
 
@@ -16,7 +16,7 @@ export function DirectoryPage() {
 
   useEffect(() => {
     async function load() {
-      const { data } = await getProfiles();
+      const { data } = await getVisibleProfiles();
 
       if (data) {
         setProfiles(data);

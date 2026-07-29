@@ -67,6 +67,7 @@ export async function getProfiles() {
       birthday_month,
       role,
       is_active,
+      is_visible,
       created_at
     `)
     .order('display_name');
@@ -117,6 +118,7 @@ export async function updateProfile(
     birthday_day: number;
     birthday_month: number;
     is_active: boolean;
+    is_visible?: boolean;
   }
 ) {
   return supabase

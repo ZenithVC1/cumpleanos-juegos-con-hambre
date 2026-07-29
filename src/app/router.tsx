@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router-dom';
 
 import { ProtectedRoute } from '../features/auth/protected-route';
+import { AdminRoute } from '../features/auth/admin-route';
 
 import { AppShell } from './layouts/app-shell';
 import { AuthLayout } from './layouts/auth-layout';
@@ -48,8 +49,8 @@ export const router = createBrowserRouter([
         element: <DashboardPage />,
       },
       {
-      path: 'cumpleanos',
-      element: <BirthdaysPage />,
+        path: 'cumpleanos',
+        element: <BirthdaysPage />,
       },
       {
         path: 'miembros',
@@ -61,7 +62,11 @@ export const router = createBrowserRouter([
       },
       {
         path: 'administracion',
-        element: <AdminPage />,
+        element: (
+          <AdminRoute>
+            <AdminPage />
+          </AdminRoute>
+        ),
       },
     ],
   },

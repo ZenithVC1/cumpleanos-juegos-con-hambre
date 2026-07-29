@@ -27,10 +27,10 @@ export async function getMyProfile() {
   }
 
   const { data, error } = await supabase
-  .from('profiles')
-  .select('*')
-  .eq('id', user.id)
-  .maybeSingle<Profile>();
+    .from('profiles')
+    .select('*')
+    .eq('id', user.id)
+    .maybeSingle<Profile>();
 
   return {
     data,
@@ -39,24 +39,20 @@ export async function getMyProfile() {
 }
 
 export async function updateBirthday(
-    day: number,
-    month: number
+  day: number,
+  month: number
 ) {
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+  const { data: profile, error } = await getMyProfile();
 
-    if (!user) {
-        throw new Error('Usuario no autenticado');
-    }
+  if (error || !profile) {
+    throw new Error('No fue posible cargar el perfil.');
+  }
 
-    return supabase
-        .from('profiles')
-        .update({
-            birthday_day: day,
-            birthday_month: month,
-        })
-        .eq('id', user.id);
+  return supabase.rpc('update_my_profile', {
+    p_display_name: profile.display_name,
+    p_birthday_day: day,
+    p_birthday_month: month,
+  });
 }
 
 export async function getProfiles() {

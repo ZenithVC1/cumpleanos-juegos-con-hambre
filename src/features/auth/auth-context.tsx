@@ -9,10 +9,12 @@ import {
 import type { Session, User } from '@supabase/supabase-js';
 import { getSupabaseClient } from '../../lib/supabase';
 import { signOut as authSignOut } from './auth-service';
+import { getMyProfile, type Profile } from '../profile/profile-service';
 
 interface AuthContextValue {
   user: User | null;
   session: Session | null;
+  profile: Profile | null;
   loading: boolean;
   signOut: () => Promise<void>;
 }
@@ -24,20 +26,41 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
 
+  async function loadProfile(session: Session | null) {
+    setSession(session);
+    setUser(session?.user ?? null);
+
+    if (!session) {
+      setProfile(null);
+      return;
+    }
+
+    const { data, error } = await getMyProfile();
+
+    console.log('getMyProfile()', { data, error });
+
+    if (error) {
+      console.error('Error al cargar el perfil:', error);
+      setProfile(null);
+      return;
+    }
+
+    setProfile(data);
+  }
+
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setUser(data.session?.user ?? null);
+    supabase.auth.getSession().then(async ({ data }) => {
+      await loadProfile(data.session);
       setLoading(false);
     });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
+      void loadProfile(session);
       setLoading(false);
     });
 
@@ -45,17 +68,18 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [supabase]);
 
   async function signOut() {
-  await authSignOut();
-}
+    await authSignOut();
+  }
 
   const value = useMemo(
     () => ({
       user,
       session,
+      profile,
       loading,
       signOut,
     }),
-    [user, session, loading],
+    [user, session, profile, loading],
   );
 
   return (
